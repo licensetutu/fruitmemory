@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>動物圖片隨機抽抽樂</title>
+<style>
+:root{font-family:Arial,"Noto Sans TC",sans-serif;color:#263238;background:#f4f7f5}
+*{box-sizing:border-box}
+body{margin:0;padding:20px}
+main{max-width:900px;margin:0 auto;background:white;border-radius:24px;padding:24px;box-shadow:0 8px 28px #183c2a18}
+h1{text-align:center;font-size:clamp(28px,5vw,42px);margin:5px 0 8px}
+.sub{text-align:center;color:#60736a;font-size:18px;margin-bottom:22px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.stat{background:#edf3ef;border-radius:15px;padding:12px;text-align:center}
+.stat strong{display:block;font-size:30px;color:#176b4b}
+.stat span{font-size:15px;color:#53645b}
+.progress{height:10px;background:#e7eee9;border-radius:20px;overflow:hidden;margin:12px 0 20px}
+#bar{height:100%;width:0;background:#29966a;transition:width .25s}
+.stage{background:#f0f3f1;border-radius:20px;padding:18px;text-align:center;min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#count{font-size:18px;font-weight:bold;color:#54665c;margin-bottom:10px}
+#animalImage{width:100%;height:330px;object-fit:contain;background:white;border-radius:14px;display:none}
+#placeholder{font-size:24px;color:#64746b;padding:60px 10px}
+#question{font-size:26px;font-weight:bold;margin:15px 0 5px}
+#answer{font-size:clamp(32px,6vw,48px);font-weight:800;color:#188253;margin:12px}
+#hint{font-size:16px;color:#65756c}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+button{border:0;border-radius:14px;padding:18px 12px;font-size:22px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:#197b54;color:white;grid-column:1/-1}
+.secondary{background:#e9efeb;color:#28483a}
+#history{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tag{background:#e9efeb;border-radius:20px;padding:7px 11px;font-size:15px}
+.note{font-size:13px;color:#718078;line-height:1.6;margin-top:18px}
+@media(max-width:560px){body{padding:8px}.stage{min-height:330px}#animalImage{height:250px}.buttons{grid-template-columns:1fr}button{font-size:20px}.primary{grid-column:auto}}
+</style>
+</head>
+<body>
+<main>
+<h1>🐾 動物圖片大挑戰</h1>
+<div class="sub">看圖片・猜動物・做動作｜59 種動物隨機抽選</div>
+<section class="stats">
+<div class="stat"><strong id="total">59</strong><span>動物總數</span></div>
+<div class="stat"><strong id="done">0</strong><span>已抽出</span></div>
+<div class="stat"><strong id="left">59</strong><span>剩餘數量</span></div>
+</section>
+<div class="progress"><div id="bar"></div></div>
+<section class="stage">
+<div id="count">準備開始</div>
+<div id="placeholder">🐾<br><br>按下「開始抽選」<br>看看今天會抽到哪一種動物！</div>
+<img id="animalImage" alt="完整動物照片">
+<div id="question"></div>
+<div id="answer"></div>
+<div id="hint">圖片以完整動物入鏡為搜尋方向；實際照片由 Wikimedia Commons 提供。</div>
+</section>
+<div class="buttons">
+<button class="secondary" id="reveal" disabled>公布動物名稱</button>
+<button class="primary" id="draw">開始抽選</button>
+<button class="secondary" id="reset">重新洗牌</button>
+</div>
+<h3>已抽選紀錄</h3>
+<div id="history">尚未抽出動物</div>
+<div class="note">使用方式：下載此 HTML 檔後，以 Chrome、Safari 或 Edge 開啟。首次抽取時會連線 Wikimedia Commons 搜尋動物照片，因此需要網路。若照片不是完整全身照，可點擊照片來源連結另行挑選。</div>
+</main>
+<script>
+const animals = ["老鷹", "鴿子", "麻雀", "燕子", "蝴蝶", "蜜蜂", "蜻蜓", "烏鴉", "鸚鵡", "貓頭鷹", "蝙蝠", "白鷺鷥", "喜鵲", "白頭翁", "斑鳩", "夜鷺（暗光鳥）", "烏秋", "鯊魚", "海豚", "鯨魚", "鯨鯊", "小丑魚", "金魚", "海馬", "章魚", "烏賊", "水母", "海龜", "魟魚", "鰻魚", "龍蝦", "吳郭魚", "泥鰍", "鱔魚", "彈塗魚", "招潮蟹", "虱目魚", "烏魚", "白鯧", "烏龜", "蜥蜴", "壁虎", "蚯蚓", "蝸牛", "毛毛蟲", "螞蟻", "蜘蛛", "蟑螂", "黃牛", "蜈蚣", "蠍子", "鱷魚", "臭青公", "南蛇", "松鼠", "老鼠", "蟋蟀", "獨角仙", "鍬形蟲"];
+const english = {
+"老鷹":"eagle full body bird","鴿子":"pigeon full body bird","麻雀":"sparrow full body bird","燕子":"swallow full body bird","蝴蝶":"butterfly full wings body","蜜蜂":"honey bee full body","蜻蜓":"dragonfly full body","烏鴉":"crow full body bird","鸚鵡":"parrot full body bird","貓頭鷹":"owl full body bird","蝙蝠":"bat full body wings","白鷺鷥":"great egret full body","喜鵲":"magpie full body bird","白頭翁":"light vented bulbul full body","斑鳩":"spotted dove full body","夜鷺（暗光鳥）":"black crowned night heron full body","烏秋":"black drongo full body",
+"鯊魚":"shark full body underwater","海豚":"dolphin full body underwater","鯨魚":"whale full body underwater","鯨鯊":"whale shark full body underwater","小丑魚":"clownfish full body","金魚":"goldfish full body","海馬":"seahorse full body","章魚":"octopus full body all tentacles","烏賊":"cuttlefish full body","水母":"jellyfish full body tentacles","海龜":"sea turtle full body underwater","魟魚":"stingray full body underwater","鰻魚":"eel full body","龍蝦":"lobster full body","吳郭魚":"tilapia whole fish side view","泥鰍":"loach whole fish","鱔魚":"swamp eel full body","彈塗魚":"mudskipper full body","招潮蟹":"fiddler crab full body","虱目魚":"milkfish whole fish","烏魚":"grey mullet whole fish","白鯧":"pomfret whole fish",
+"烏龜":"tortoise full body","蜥蜴":"lizard full body","壁虎":"gecko full body","蚯蚓":"earthworm full body","蝸牛":"snail full body shell","毛毛蟲":"caterpillar full body","螞蟻":"ant full body","蜘蛛":"spider full body all legs","蟑螂":"cockroach full body","黃牛":"yellow cow full body","蜈蚣":"centipede full body","蠍子":"scorpion full body","鱷魚":"crocodile full body","臭青公":"Taiwan stink snake full body","南蛇":"Taiwan rat snake full body","松鼠":"squirrel full body","老鼠":"mouse full body","蟋蟀":"cricket full body","獨角仙":"rhinoceros beetle full body","鍬形蟲":"stag beetle full body"
+};
+let order=[], position=-1, current=-1, revealed=false;
+const $=id=>document.getElementById(id);
+function update(){
+  const done=position<0?0:position+1;
+  $("done").textContent=done;$("left").textContent=animals.length-done;
+  $("bar").style.width=(done/animals.length*100)+"%";
+  $("count").textContent=done?`第 ${done} / ${animals.length} 次抽選`:"準備開始";
+  $("draw").textContent=done===0?"開始抽選":done===animals.length?"已全部抽完":"抽下一隻動物";
+  $("draw").disabled=done===animals.length;
+  $("reveal").disabled=current<0||revealed;
+  $("answer").textContent=revealed?animals[current]:"";
+  $("question").textContent=current<0?"":"猜猜看，這是什麼動物？";
+  $("placeholder").style.display=current<0?"block":"none";
+  $("animalImage").style.display=current<0?"none":"block";
+  $("history").innerHTML=done?order.slice(0,done).map((idx,i)=>`<span class="tag">${i+1}. ${animals[idx]}</span>`).join(""):"尚未抽出動物";
+}
+async function loadPhoto(name){
+  const img=$("animalImage"); img.src=""; img.alt=name+"完整動物照片";
+  $("hint").textContent="正在尋找動物照片……";
+  const query=(english[name]||name+" full body animal").replace(/ /g," ");
+  try{
+    const url="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(query)+"&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1000&format=json&origin=*";
+    const response=await fetch(url); if(!response.ok) throw new Error("network");
+    const data=await response.json(); const pages=Object.values(data.query?.pages||{});
+    // Prefer image files with a useful thumbnail; Commons search query includes full-body wording.
+    const candidates=pages.map(p=>p.imageinfo?.[0]).filter(Boolean).filter(x=>x.thumburl||x.url);
+    if(!candidates.length) throw new Error("no image");
+    const chosen=candidates[0]; img.src=chosen.thumburl||chosen.url;
+    $("hint").innerHTML=`照片來源：<a href="${chosen.descriptionurl}" target="_blank" rel="noopener">Wikimedia Commons</a>（若構圖不完整，可開啟來源更換照片）`;
+  }catch(e){
+    $("hint").textContent="目前無法載入照片，請確認網路連線後按「抽下一隻」或重新洗牌。";
+    img.alt="照片載入失敗："+name;
+  }
+}
+$("draw").addEventListener("click",()=>{
+  if(!order.length){order=Array.from({length:animals.length},(_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}position=0;}
+  else if(position<animals.length-1) position++;
+  current=order[position];revealed=false;update();loadPhoto(animals[current]);
+});
+$("reveal").addEventListener("click",()=>{revealed=true;update();});
+$("reset").addEventListener("click",()=>{order=[];position=-1;current=-1;revealed=false;$("animalImage").src="";$("hint").textContent="圖片以完整動物入鏡為搜尋方向；實際照片由 Wikimedia Commons 提供。";update();});
+update();
+</script>
+</body>
+</html>
